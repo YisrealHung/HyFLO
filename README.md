@@ -138,4 +138,4 @@ ROS 2 節點（規格 11.3）在 [ros2/hyflo_ros](ros2/hyflo_ros/README.md)，�
 
 ## 授權
 
-Apache License 2.0，全文見 [LICENSE](LICENSE)，著作權聲明見 [NOTICE](NOTICE)。`NOTICE` 中的著作權人欄位 `[COMPANY NAME]` 請填入公司正式名稱。
+Apache License 2.0，全文見 [LICENSE](LICENSE)，著作權聲明見 [NOTICE](NOTICE)。
