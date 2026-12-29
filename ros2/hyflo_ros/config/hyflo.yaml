@@ -1,0 +1,87 @@
+# HyFLO node configuration. Load with:
+#   ros2 launch hyflo_ros hyflo.launch.py config:=/path/to/hyflo.yaml
+hyflo_node:
+  ros__parameters:
+    # ---- Aiding sensors (fused inside HyFLO as a motion prior) -------------
+    use_wheel: true            # subscribe wheel_topic (nav_msgs/Odometry, twist in base_frame)
+    use_imu: true              # subscribe imu_topic (sensor_msgs/Imu, angular_velocity only)
+    # If you also run robot_localization, do not feed it the same wheel / IMU
+    # data again: HyFLO's output already contains them (double counting).
+
+    # ---- Topics -------------------------------------------------------------
+    scan_topic: /scan
+    wheel_topic: /wheel/odom
+    imu_topic: /imu
+    odom_topic: /hyflo/odom
+    status_topic: /hyflo/status
+    local_map_topic: /hyflo/local_map
+
+    # ---- Frames -------------------------------------------------------------
+    odom_frame: odom
+    base_frame: base_link
+    lidar_frame: ""            # empty = LaserScan header.frame_id
+    publish_tf: true           # odom -> base_link; set false when another node owns this TF
+    publish_local_map: false   # debug PointCloud2 in odom_frame
+    local_map_period: 1.0      # [s]
+
+    # ---- Extrinsics ---------------------------------------------------------
+    use_tf_extrinsic: true     # read base_frame -> lidar frame from TF (static transform)
+    tf_wait_timeout: 5.0       # [s] then fall back to the values below
+    lidar_x: 0.0               # [m]   fallback mounting of the lidar in base_frame
+    lidar_y: 0.0               # [m]
+    lidar_yaw: 0.0             # [rad]
+    lidar_upside_down: false   # fallback only; with TF this is detected automatically
+    imu_use_tf: true           # rotate the IMU rate into base_frame using TF
+
+    # ---- Timing -------------------------------------------------------------
+    scan_stamp_at_end: false   # true if the driver stamps the LAST beam (default: first beam)
+    assume_sweep_if_no_time_increment: true   # use scan_time when time_increment is 0
+    max_sensor_wait: 0.05      # [s] wait for wheel / IMU to reach the scan end time
+    wheel_twist_from_pose: false  # true if the wheel odometry publishes pose but no twist
+
+    unused_covariance: 1000.0  # z / roll / pitch entries of the published covariances
+
+    # ---- HyFLO algorithm (spec section 12) ----------------------------------
+    hyflo:
+      robot_model: differential  # differential | omni
+      r_min: -1.0              # [m] <= 0: use LaserScan.range_min
+      r_max: -1.0              # [m] <= 0: use LaserScan.range_max
+      sigma_r: 0.01            # [m] range noise of the lidar (RPLIDAR-class: 0.01-0.02)
+      masked_angles: [0.0, 0.0]  # [rad] pairs [lo, hi, lo, hi, ...] of self-occluded sectors; [0, 0] = none
+
+      # M2 motion prior
+      a_v: 0.05                # wheel linear noise: sigma = a_v * |v| + b_v
+      b_v: 0.01
+      a_w: 0.05                # wheel angular noise: sigma = a_w * |w| + b_w
+      b_w: 0.01
+      sigma_gyro: 0.02         # [rad/s]
+      sigma_vy: 0.01           # [m/s] non-holonomic constraint (differential only)
+
+      # Robustness of the wheel / gyro prior against gross or persistent errors
+      # (e.g. a wheel yaw-rate bias from slipping). Each prior axis is down-weighted
+      # when it disagrees with the lidar-only estimate; a directional bias that stays
+      # below that per-scan test is caught by a time-averaged test and inflates the
+      # prior variance. Axes the lidar cannot observe (corridor) keep their full weight.
+      prior_dcs_phi: 2.0       # DCS constant (std devs^2 tolerated before down-weighting); <= 0 disables
+      prior_adapt_tau: 1.0     # [s] time constant of the persistent-bias test; <= 0 disables
+      prior_adapt_c: 3.0       # significance (std devs) of the mean innovation before inflating
+
+      # M3 range flow
+      enable_flow: true
+      n_pyr: 4
+
+      # M4 local map registration
+      v_map: 0.1               # [m]
+      n_max: 5
+      r_map: 20.0              # [m]
+      tau0: 0.5                # [m]
+      sigma_icp: 0.02          # [m]
+
+      # M5 / M6
+      gamma_cov: 4.0
+      lambda_deg: 0.02
+      rms_max: 0.1             # [m]
+
+      # Milestone P4 options (off by default)
+      flow_model_to_frame: false
+      csm_enable: false
