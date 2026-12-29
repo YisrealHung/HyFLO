@@ -4,7 +4,7 @@
 
 輪速計與 IMU 是在 HyFLO **內部**融合的（以運動先驗的形式進入每一幀的最佳化），用 `config/hyflo.yaml` 的 `use_wheel`、`use_imu` 開關。輸出的 `/hyflo/odom` 就是融合後的結果。
 
-> 狀態：程式碼已通過語法檢查，但**尚未在 ROS 環境實際編譯或執行過**。第一次部署時請依下方「部署後檢查」逐項確認。
+> 狀態：已在 **ROS 2 Jazzy**（Ubuntu 24.04）編譯並測試成功，結果見 [docs/ros2_wsl_validation.md](../../docs/ros2_wsl_validation.md)。**Humble** 目前沒有測試紀錄。部署到新機器時，請依下方「部署後檢查」逐項確認。
 
 ## 安裝
 
